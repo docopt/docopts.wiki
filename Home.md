@@ -6,16 +6,13 @@ Copied from: [API_proposal.md](https://github.com/Sylvain303/docopts/blob/shell-
 
 Date: 2015-03-13
 
-See [issue #7](https://github.com/docopt/docopts/issues/7) for the discussion.
-
-Submit pull request for changes.
+See [issue #7](https://github.com/docopt/docopts/issues/7) for the discussion and proposing your changes.
 
 ## Proposed API
 
 Still use python parser and a python wrapper: [docopts.py](https://github.com/docopt/docopts/blob/master/docopts)
 
-Returns an output as a snippet of Bash source code, representing a bash shell associative array for $args.
-Or handling --help + quit directly.
+The returned output is a snippet of Bash source code, representing a bash shell associative array for $args. It also handles `--help` + quit (`exit 0`) directly.
 
 ## Example of usage
 
