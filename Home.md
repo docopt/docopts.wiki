@@ -3,12 +3,14 @@ Welcome to the docopts wiki!
 # New API proposal for docopts - docopt on shell (bash)
 Copied from: [API_proposal.md](https://github.com/Sylvain303/docopts/blob/docopts-go/API_proposal.md#docopts-go-with-jsonsupport)
 
+See [issue #7](https://github.com/docopt/docopts/issues/7) for the discussion and proposing your changes.
+
 ## 2018-06-03 JSON support API Proposal
 
 The golang version of `docopts` could handle and parse JSON output natively.
 
-We propose to embed JSON support into `docopts` (single binary, no need to extra `jq` for handling
-JSON in bash.
+We propose to embed JSON support into `docopts` (single binary, no need to extra [`jq`](https://stedolan.github.io/jq/) for handling
+JSON in bash).
 
 The idea is to store parsed arguments result into a shell env variable, and to reuse it by 
 `docopts` sub-call with action expecting this variable to be filled with JSON output.
@@ -54,8 +56,6 @@ DOCOPTS_JSON=$(docopts --json --auto-parse "$0" --version '0.1.1rc' : "$@")
 ## 2015-03-13 old school python like bash eval API refactoring
 
 Date: 2015-03-13
-
-See [issue #7](https://github.com/docopt/docopts/issues/7) for the discussion and proposing your changes.
 
 ## Proposed API
 
