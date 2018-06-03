@@ -1,8 +1,57 @@
 Welcome to the docopts wiki!
 
 # New API proposal for docopts - docopt on shell (bash)
+Copied from: [API_proposal.md](https://github.com/Sylvain303/docopts/blob/docopts-go/API_proposal.md#docopts-go-with-jsonsupport)
 
-Copied from: [API_proposal.md](https://github.com/Sylvain303/docopts/blob/shell-api-v2/API_proposal.md)
+## 2018-06-03 JSON support API Proposal
+
+The golang version of `docopts` could handle and parse JSON output natively.
+
+We propose to embed JSON support into `docopts` (single binary, no need to extra `jq` for handling
+JSON in bash.
+
+The idea is to store parsed arguments result into a shell env variable, and to reuse it by 
+`docopts` sub-call with action expecting this variable to be filled with JSON output.
+
+### Usage examples
+
+```bash
+DOCOPTS_JSON=$(docopts --json -h "Usage: mystuff [--code] INFILE [--out=OUTFILE]" : "$@")
+
+# automatically use $DOCOPTS_JSON
+if [[ $(docopts get --code) == checkit ]]
+then
+  action
+fi
+```
+
+The var name could be explicitly set to any user's need (instead of default `DOCOPTS_JSON`):
+
+```bash
+docopts --env SOME_DOCOPTS_JSON get --code
+
+# or using an env var naming the env var...
+DOCOPTS_JSON_VAR=SOME_DOCOPTS_JSON
+docopts get --code
+```
+
+### parse failure detection and reaction inside bash code:
+
+* On parse success, the JSON is filled as expected => exit 0 (`DOCOPTS_JSON` is filled with parsed options)
+* if -h is given, exit is ≠ 0 (`DOCOPTS_JSON` is filled with help message)
+* else exit 1 => some argument parsing error (`DOCOPTS_JSON` is filled with error message)
+
+`DOCOPTS_JSON` also contains exit code for the caller if necessary.
+
+```bash
+DOCOPTS_JSON=$(docopts --json --auto-parse "$0" --version '0.1.1rc' : "$@")
+# docopts fail : displays error stored in DOCOPTS_JSON and output exit code for
+# caller
+[[ $? -ne 0 ]] && eval $(docopts fail)
+```
+
+
+## 2015-03-13 old school python like bash eval API refactoring
 
 Date: 2015-03-13
 
@@ -10,34 +59,36 @@ See [issue #7](https://github.com/docopt/docopts/issues/7) for the discussion an
 
 ## Proposed API
 
-Still use python parser and a python wrapper: [docopts.py](https://github.com/docopt/docopts/blob/master/docopts)
+I propose to keep a compatibility version for `docopts` version 0.6.3 
 
-The returned output is a snippet of Bash source code, representing a bash shell associative array for $args. It also handles `--help` + quit (`exit 0`) directly.
+It doesn't use the python parser any more. This is an new standalone golang binary: [docopts.go](https://github.com/Sylvain303/docopts/blob/docopts-go/docopts.go)
+
+The returned output is a still a snippet of Bash source code, representing a bash shell associative array for $args. It also handles `--help` + quit (`exit 0`) directly.
 
 ## Example of usage
 
 Converted from [quick_example.py](https://github.com/docopt/docopt/blob/master/examples/quick_example.py)
 
 ~~~bash
-#!/bin/bash 
+#!/bin/bash
 #
 # Usage:
 #  quick_example.sh tcp <host> <port> [--timeout=<seconds>]
 #  quick_example.sh serial <port> [--baud=9600] [--timeout=<seconds>]
 #  quick_example.sh -h | --help | --version
 
-libpath=../
+PATH=..:$PATH
 
 # sourcing the API provides some bash functions ie: docopt()
 # still using the python parser
-source $libpath/docopts.sh
+source docopts.sh
 
-help=$(get_help_string $0)
+help=$(docopt_get_help_string $0)
 version='0.1.1rc'
 
 # $@ needs to be at the last param
-parsed=$(docopt -A args "$help" $version "$@")
-echo "$parsed"                                                                                            
+parsed=$(docopts -A args -h "$help" -V $version : "$@")
+echo "$parsed"                                                                                                                        
 eval "$parsed"
 
 # Evaluating the parsed output, will create $args in the current scope.
@@ -61,6 +112,8 @@ array_opt=( $(docopt_get_values args --multiple-time) )
 ### naval_fate.sh
 
 See [python/docopt](https://github.com/docopt/docopt#docopt-creates-beautiful-command-line-interfaces)
+
+Source: [`naval_fate.sh`](https://github.com/Sylvain303/docopts/blob/docopts-go/examples/naval_fate.sh)
 
 ~~~bash
 naval_fate.sh ship Guardian move 100 150 --speed=15
