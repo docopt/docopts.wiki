@@ -15,6 +15,10 @@ JSON in bash).
 The idea is to store parsed arguments result into a shell env variable, and to reuse it by 
 `docopts` sub-call with action expecting this variable to be filled with JSON output.
 
+**Experimental version** is available at: https://github.com/Sylvain303/docopts/tree/json-api
+
+But performance are weak for now (multiple `docopts` call are slow)
+
 ### Usage examples
 
 ```bash
