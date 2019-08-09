@@ -1,8 +1,8 @@
 # Alternative implementation of using `docopt` CLI option parser language
 
-Following #35, could we provide a set of examples compatibles with both `docopts` and `docopt.sh` ?
+Following [#35](https://github.com/docopt/docopts/issues/35), could we provide a set of examples compatibles with both `docopts` and `docopt.sh`?
 
-Do not confuse, [`docopt.sh`](https://github.com/andsens/docopt.sh) command line generator for **docopt CLI language** with `docopts.sh` (with a final **S**) script which is an helper for simplify reuse of `docopts` binary.
+Do not confuse, [`docopt.sh`](https://github.com/andsens/docopt.sh) command line generator for **docopt CLI language** with our script `docopts.sh` (with a final **S**)  which is an helper for simplify reuse of `docopts` binary.
 
 ## Example format
 
