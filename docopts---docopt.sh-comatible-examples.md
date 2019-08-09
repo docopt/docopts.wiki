@@ -48,7 +48,7 @@ main_arguments()
 # incomplete: some code here to detect the parser
 case $DOCOPT_PARSER in
   docopts)
-    eval "$(docopts --docopt_sh - h "$DOC" : "$@")"
+    eval "$(docopts --docopt_sh -h "$DOC" : "$@")"
     ;;
   docopt.sh)
     eval "$(docopt "$@")"
