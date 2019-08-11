@@ -14,6 +14,25 @@ In order to be compatble with both `docopts` AND `docopt.sh` an example should h
 * docopt parser switcher (at main script code to allow global scope variable)
 * main script code call (normal expected code based on parsed OPTIONS) 
 
+### pseudo code
+
+```bash
+#!/usr/bin/env bash
+
+DOC="Usage: code [-v] ARGUMENT"
+
+main_code()
+{
+  # main function for this script
+  return 0
+}
+
+# docopt parser switcher code
+[...]
+main_code
+```
+
+
 ## prototype
 
 Here is a tested code, that implements the format for compatibles examples:
