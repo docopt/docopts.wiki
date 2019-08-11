@@ -6,15 +6,19 @@ Do not confuse, [`docopt.sh`](https://github.com/andsens/docopt.sh) command line
 
 ## Example format
 
-Main part of example could be:
+In order to be compatble with both `docopts` AND `docopt.sh` an example should have this format:
 
+* user `DOCOPT_PREFIX=ARGS_` ==> `docopts -G ${DOCOPT_PREFIX%_} --docopt_sh`
+* `docopts` must be found in PATH (See: helpers section bellow)
 * Usage `$DOC` assignment (as `docopts` read it from `-h "$VARIABLE"`)
 * docopt parser switcher (at main script code to allow global scope variable)
 * main script code call (normal expected code based on parsed OPTIONS) 
 
 ## prototype
 
-Here is a non tested code, that could be the format for example
+Here is a tested code, that implements the format for compatibles examples:
+
+Code available [here](https://github.com/Sylvain303/docopts/blob/dev-docopt_sh/examples/compatible_docopt.sh/arguments_example.sh)
 
 ```bash
 #!/usr/bin/env bash
@@ -41,19 +45,63 @@ Options:
 main_arguments()
 {
   # main function for this script
-  # use parsed arguments 
+
+  # only display parsed arguments
+  set | grep "^$DOCOPT_PREFIX"
+
   return 0
 }
 
-# incomplete: some code here to detect the parser
+DOCOPT_PREFIX=ARGS_
 case $DOCOPT_PARSER in
   docopts)
-    eval "$(docopts --docopt_sh -h "$DOC" : "$@")"
+    if [[ -z $(type -p docopts) ]] ; then
+      echo "docopts not found in PATH, use: source example_env.sh"
+      exit 1
+    fi
+    # docopts append _ to prefix
+    eval "$(docopts -G ${DOCOPT_PREFIX%_} --docopt_sh -h "$DOC" : "$@")"
     ;;
   docopt.sh)
     eval "$(docopt "$@")"
     ;;
+	"")
+		echo "DOCOPT_PARSER is undefined"
+	  exit 1
+    ;;
+  *)
+    echo "DOCOPT_PARSER unsuported value: $DOCOPT_PARSER"
+    exit 1
+    ;;
 esac
 
 main_arguments "$@"
+```
+
+## helper and usage
+
+We provided an helper to setup environment
+
+[example_env.sh](https://github.com/Sylvain303/docopts/blob/dev-docopt_sh/examples/compatible_docopt.sh/example_env.sh)
+
+Usage for `docopts`
+
+```bash
+cd path/to/docopts/examples/compatible_docopt.sh
+source example_env.sh
+```
+
+Usage for `docopt.sh`
+
+```bash
+cd path/to/docopts/examples/compatible_docopt.sh
+export DOCOPT_PARSER=docopt.sh
+## will update the example code inline
+docopt.h arguments_example.sh
+```
+
+## compare behavior
+
+```bash
+diff -u <(DOCOPT_PARSER=docopts ./arguments_example.sh --left corr pipo) <(DOCOPT_PARSER=docopt.sh ./arguments_example.sh --left corr pipo)
 ```
