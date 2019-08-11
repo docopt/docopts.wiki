@@ -20,6 +20,8 @@ Here is a tested code, that implements the format for compatibles examples:
 
 Code available [here](https://github.com/Sylvain303/docopts/blob/dev-docopt_sh/examples/compatible_docopt.sh/arguments_example.sh)
 
+It requires `docopts` v0.6.4-alpha1 which support `--docopt_sh` formater switch, available [here](https://github.com/Sylvain303/docopts/releases).
+
 ```bash
 #!/usr/bin/env bash
 
