@@ -80,11 +80,17 @@ Option_description = Long_space , Description_text , [ Default_value ] ;
 Description_text = ALL_CHARACTERS - Default_value ;
 (*
    Value_for_default:
-   ']' can be given for default that way: [default:"]"]
-   double quote can be escaped too: [default:"{ \"I love \" : \"JSON\" }"]
-   emtpy string: [default:""]
+   ']' can be given for default that way: [default: "]"]
+   double quote can be escaped too: [default: "{ \"I love \" : \"JSON\" }"]
+   emtpy string: [default: ""]
+   
+   This is not done that way in python:
+   https://github.com/docopt/docopt/blob/20b9c4ffec71d17cee9fd963238c8ec240905b65/docopt.py#L200
+   first value found for "default:" note the first space is not part of the value.
+   matched = re.findall('\[default: (.*)\]', description, flags=re.I)
+   value = matched[0] if matched else None
 *)
-Default_value = '[' , "default:" , Value_for_default , ']' ;
+Default_value = '[' , "default:" , ' ' , Value_for_default , ']' ;
 Value_for_default = string
                   | ALL_CHARACTERS - ']'
                   ;
