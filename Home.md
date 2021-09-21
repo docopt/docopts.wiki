@@ -3,7 +3,7 @@
 The wiki pages are used for discussion.
 Feel free to contribute.
 
-`docopts` documentation leaves in [README](https://github.com/docopt/docopts/blob/master/README.md)
+`docopts` documentation lives in [README](https://github.com/docopt/docopts/blob/master/README.md)
 
 
 
@@ -14,10 +14,11 @@ EBNF like prototype:
 ```ebnf
 (*
   here is grammar definition for docopt language, in EBNF.
-  Only the "Usage: progname" is mandatory
+  Only the "Usage: prog" is mandatory
 *)
 Docopt =   [ Prologue ]
          ,   Usage
+         , [ Free_text ]
          , [ Options ]
          , [ Free_text ]
          ;
@@ -113,7 +114,7 @@ Indent is not mandatory, it's free.
 
 Usage: <== this will fail? or not? as usage is already parsed. (failure on python's version 0.6.1)
 *)
-Free_text = ALL_CHARACTERS - USAGE , NEWLINE | { Free_text } ;
+Free_text = ALL_CHARACTERS - USAGE - OPTIONS_KEYWORD , NEWLINE | { Free_text } ;
 ``` 
 
 
