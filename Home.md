@@ -1,106 +1,118 @@
-Welcome to the docopts wiki!
+# Welcome to the `docopts` wiki!
 
-# New API proposal for docopts - docopt on shell (bash)
-Copied from: [API_proposal.md](https://github.com/Sylvain303/docopts/blob/docopts-go/API_proposal.md#docopts-go-with-jsonsupport)
+The wiki pages are used for discussion.
+Feel free to contribute.
 
-See [issue #7](https://github.com/docopt/docopts/issues/7) for the discussion and proposing your changes.
-
-## 2018-06-03 JSON support API Proposal
-
-The golang version of `docopts` could handle and parse JSON output natively.
-
-We propose to embed JSON support into `docopts` (single binary, no need to extra [`jq`](https://stedolan.github.io/jq/) for handling
-JSON in bash).
-
-The idea is to store parsed arguments result into a shell env variable, and to reuse it by 
-`docopts` sub-call with action expecting this variable to be filled with JSON output.
-
-**Experimental version** is available at: https://github.com/Sylvain303/docopts/tree/json-api
-
-But performance are weak for now (multiple `docopts` call are slow)
-
-### Usage examples
-
-```bash
-DOCOPTS_JSON=$(docopts --json -h "Usage: mystuff [--code] INFILE [--out=OUTFILE]" : "$@")
-
-# automatically use $DOCOPTS_JSON
-if [[ $(docopts get --code) == checkit ]]
-then
-  action
-fi
-```
-
-The var name could be explicitly set to any user's need (instead of default `DOCOPTS_JSON`):
-
-```bash
-docopts --env SOME_DOCOPTS_JSON get --code
-
-# or using an env var naming the env var...
-DOCOPTS_JSON_VAR=SOME_DOCOPTS_JSON
-docopts get --code
-```
-
-### parse failure detection and reaction inside bash code:
-
-* On parse success, the JSON is filled as expected => exit 0 (`DOCOPTS_JSON` is filled with parsed options)
-* if -h is given, exit is ≠ 0 (`DOCOPTS_JSON` is filled with help message)
-* else exit 1 => some argument parsing error (`DOCOPTS_JSON` is filled with error message)
-
-`DOCOPTS_JSON` also contains exit code for the caller if necessary.
-
-```bash
-DOCOPTS_JSON=$(docopts --json --auto-parse "$0" --version '0.1.1rc' : "$@")
-# docopts fail : displays error stored in DOCOPTS_JSON and output exit code for
-# caller
-[[ $? -ne 0 ]] && eval $(docopts fail)
-```
+`docopts` documentation leaves in [README](https://github.com/docopt/docopts/blob/master/README.md)
 
 
-## 2015-03-13 old school python like bash eval API refactoring
 
-Date: 2015-03-13
+## Docopt Grammar
 
-## Proposed API
+EBNF like prototype:
 
-I propose to keep a compatibility version for `docopts` version 0.6.3 
+```ebnf
+(*
+  here is grammar definition for docopt language, in EBNF.
+  Only the "Usage: progname" is mandatory
+*)
+Docopt =   [ Prologue ]
+         ,   Usage
+         , [ Options ]
+         , [ Free_text ]
+         ;
 
-It doesn't use the python parser any more. This is an new standalone golang binary: [docopts.go](https://github.com/Sylvain303/docopts/blob/docopts-go/docopts.go)
+(*
+  Prologue can be used to introduce the program.
+  Matching USAGE leaves the Prologue.
+*)
+Prologue = Line_of_text, NEWLINE | { Prologue } ;
+NEWLINE = ? all line ending char combination ? ;
+Line_of_text = ALL_CHARACTERS - USAGE ;
+ALL_CHARACTERS = ? all visible characters ? ;
+USAGE   = ? "Usage:" case insensitive ? ;
 
-The returned output is a still a snippet of Bash source code, representing a bash shell associative array for $args. It also handles `--help` + quit (`exit 0`) directly.
+Usage   = USAGE , First_Program_Usage | { Program_Usage } ;
+First_Program_Usage = PROG_NAME , [ Expr ] ;
+(*
+ PROG_NAME is catched at first definition and stay the same literal for all the parsing
+ Program_Usage can be break multi-line: Indent + PROG_NAME will start a new Program_Usage
 
-## Example of usage
+ Usage: ./my_program.sh [-h] [--lovely-option] FILENAME
+        ./my_program.sh another LINE OF --usage
+        my_program      will continue [--above] <usage-definition>
 
-Converted from [quick_example.py](https://github.com/docopt/docopt/blob/master/examples/quick_example.py)
+ PROG_NAME  on first usage parsing it becomes: "./my_program.sh"
+*)
+PROG_NAME = ? any non space characters ? ;
+Program_Usage = Indent , PROG_NAME  [ Expr ] ;
+Indent = ? Long_space at the beginning of the line ? ;
+Long_space = "  " , { ' ' } | '\t' , { '\t' } ;
+Expr  = Seq , { '|' ,  Seq } ;
+Seq  = Atom , [ "..." ] ;
+Atom = '(' , Expr , ')'
+     | '[' , Expr , ']'
+     | "options"
+     | Long_def
+     | Shorts_option
+     | Argument
+     | Command
+     | '-' | "--" (* single-dash and double-dash *)
+     ;
+Shorts_option = Short | Short , Argument ;
+Long_def = Long | Long , Argument | Long , '=' , Argument ;
+Long = '--' , Chars , Chars { '_' | '-' | Chars } ;
+Short = '-' , Chars ;
+Chars = Lowercase | Capital | Digit ;
+Lowercase = ? lowercase latin1 letters ? ;
+Capital  = ? Uppercase latin1 letters ? ;
+Digit = ? numbers 0 at 9 ? ;
+Argument = Angle_Argument | Capital_Argument ;
+Angle_Argument = '<' , Lowercase , { Lowercase | '_'  | '-' | Digit } , '>' ;
+Capital_Argument =  Capital , { Capital | '_' | Digit } ;
 
-~~~bash
-#!/bin/bash
-#
-# Usage:
-#  quick_example.sh tcp <host> <port> [--timeout=<seconds>]
-#  quick_example.sh serial <port> [--baud=9600] [--timeout=<seconds>]
-#  quick_example.sh -h | --help | --version
+Options =  OPTIONS_KEYWORD , Options_Help { Options_Help } ;
+OPTIONS_KEYWORD =  ? "Options:" case insensitive ? ;
+Options_Help = Indent , Option_Flag , Option_description ;
+Option_Flag  = ( Short_def | Long_def ) , [ ( " " | "," ) ,  Option_Flag ] ;
+Short_def = Short | Short Argument ;
+Option_description = Long_space , Description_text , [ Default_value ] ;
+Description_text = ALL_CHARACTERS - Default_value ;
+(*
+   Value_for_default:
+   ']' can be given for default that way: [default:"]"]
+   double quote can be escaped too: [default:"{ \"I love \" : \"JSON\" }"]
+   emtpy string: [default:""]
+*)
+Default_value = '[' , "default:" , Value_for_default , ']' ;
+Value_for_default = string
+                  | ALL_CHARACTERS - ']'
+                  ;
+string = '"' , { ALL_CHARACTERS - '"' | escaped_double_quote } , '"' ;
+escaped_double_quote = '\' , '"' ;
 
-PATH=..:$PATH
+(*
+  Free_text allow to add help information in a section like message, which is eaten by the parser.
+  Free_text could be extend and or parsed on grammar extension, new defined sections for example:
 
-# sourcing the API provides some bash functions ie: docopt()
-# still using the python parser
-source docopts.sh
+Arguments:
+  FILENAME    Inputfile
+  COUNTER     Number of time to repeat the action.
 
-help=$(docopt_get_help_string $0)
-version='0.1.1rc'
+etc.
 
-# $@ needs to be at the last param
-parsed=$(docopts -A args -h "$help" -V $version : "$@")
-echo "$parsed"                                                                                                                        
-eval "$parsed"
+Howto:
+  Some information, bla, bla
+Indent is not mandatory, it's free.
 
-# Evaluating the parsed output, will create $args in the current scope.
-# It is an associative array the name is passed from the command line with -A
-# (same switch as bash: declare -A assoc)
-~~~
+Usage: <== this will fail? or not? as usage is already parsed. (failure on python's version 0.6.1)
+*)
+Free_text = ALL_CHARACTERS - USAGE , NEWLINE | { Free_text } ;
+``` 
 
-## shell helpers
+
+
+## Shell helpers
 
 ~~~bash
 # auto extract the Usage string from the top shell script comment
@@ -144,6 +156,11 @@ arguments['shoot']=false
 arguments['<y>']='150'
 ~~~
 
-## Limitations
+### Limitations
 
 * repeatable options with filename with space inside, will not be easily split on $IFS, but old fake nested array is still available or use an helper `eval "$(docopt_get_eval_array args FILE myarray)"`
+
+
+## API proposal for docopts - docopt on shell (bash) - DEPRECATED
+[API_proposal.md](https://github.com/Sylvain303/docopts/blob/docopts-go/API_proposal.md#docopts-go-with-jsonsupport)
+Was [issue #7](https://github.com/docopt/docopts/issues/7) for the discussion and proposing your changes.
